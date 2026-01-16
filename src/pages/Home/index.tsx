@@ -1,7 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { 
   View, Text, FlatList, Image, TouchableOpacity, 
-  ActivityIndicator, TextInput
+  ActivityIndicator, TextInput, ListRenderItemInfo
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
@@ -364,7 +364,7 @@ export const Home = () => {
     setModalVisible(true); 
   }, [emptyEvent]);
 
-  const renderItem = useCallback(({ item }: { item: EventoData }) => (
+  const renderItem = useCallback(({ item }: ListRenderItemInfo<EventoData>) => (
     <EventoCard 
       item={item} 
       darkMode={darkMode} 
