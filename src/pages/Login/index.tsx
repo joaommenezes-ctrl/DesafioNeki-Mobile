@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   View, Text, TextInput, TouchableOpacity, ActivityIndicator, 
   KeyboardAvoidingView, Platform, ScrollView 
 } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { Feather, MaterialIcons } from '@expo/vector-icons'; 
@@ -11,11 +12,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { login } from '../../services/authService';
 import { ModalAlert } from '../../components/ModalAlert';
 import { styles } from './style';
-
-type RootStackParamList = {
-  Home: undefined;
-  Cadastro: undefined;
-};
+import { RootStackParamList } from '../../types/navigation';
 
 type LoginScreenNavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
@@ -27,6 +24,7 @@ export const Login = () => {
   const [senha, setSenha] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(false);
 
   const [alertConfig, setAlertConfig] = useState<{
     visible: boolean;
@@ -37,6 +35,24 @@ export const Login = () => {
     message: '',
     type: 'success'
   });
+
+  useEffect(() => {
+    const loadCredentials = async () => {
+      try {
+        const savedEmail = await AsyncStorage.getItem('@App:email');
+        const savedPassword = await AsyncStorage.getItem('@App:senha');
+        
+        if (savedEmail && savedPassword) {
+          setEmail(savedEmail);
+          setSenha(savedPassword);
+          setRememberMe(true);
+        }
+      } catch (error) {
+        console.log('Erro ao carregar credenciais', error);
+      }
+    };
+    loadCredentials();
+  }, []);
 
   const showAlert = (message: string, type: 'success' | 'error') => {
     setAlertConfig({ visible: true, message, type });
@@ -50,6 +66,15 @@ export const Login = () => {
     setLoading(true);
     try {
       await login({ email, senha });
+
+      if (rememberMe) {
+        await AsyncStorage.setItem('@App:email', email);
+        await AsyncStorage.setItem('@App:senha', senha);
+      } else {
+        await AsyncStorage.removeItem('@App:email');
+        await AsyncStorage.removeItem('@App:senha');
+      }
+
       navigation.replace('Home');
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Falha no login';
@@ -115,6 +140,23 @@ export const Login = () => {
                 <Feather name={showPassword ? "eye" : "eye-off"} size={20} color={darkMode ? "#94A3B8" : "#64748B"} />
               </TouchableOpacity>
             )}
+
+            <TouchableOpacity 
+              style={styles.rememberContainer} 
+              onPress={() => setRememberMe(!rememberMe)}
+              activeOpacity={0.7}
+            >
+              <View style={[
+                styles.checkbox, 
+                darkMode && styles.checkboxDark,
+                rememberMe && styles.checkboxChecked
+              ]}>
+                {rememberMe && <Feather name="check" size={12} color="#FFF" />}
+              </View>
+              <Text style={[styles.rememberText, darkMode && styles.rememberTextDark]}>
+                Lembrar email e senha
+              </Text>
+            </TouchableOpacity>
 
             <TouchableOpacity 
               style={styles.button} 

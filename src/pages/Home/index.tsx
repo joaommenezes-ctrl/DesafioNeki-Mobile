@@ -1,14 +1,14 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { 
   View, Text, FlatList, Image, TouchableOpacity, 
-  ActivityIndicator, TextInput, ListRenderItemInfo
+  ActivityIndicator, TextInput, ListRenderItemInfo,
+  ImageSourcePropType
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Feather } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { launchImageLibraryAsync, requestMediaLibraryPermissionsAsync } from 'expo-image-picker';
-
 import { eventoService } from '../../services/eventoService';
 import { EventoData } from '../../types/types';
 import { getUserById } from '../../services/authService';
@@ -20,6 +20,8 @@ import { DeleteModal } from '../../components/DeleteModal';
 import { EventModal } from '../../components/EventModal'; 
 import { ModalAlert } from '../../components/ModalAlert';
 import { styles } from './style';
+
+const ImageDefault: ImageSourcePropType = require('../../assets/imageDefault.jpg'); 
 
 const useEventoManager = (
   onDataLoaded: () => void,
@@ -98,8 +100,6 @@ const useEventoManager = (
   };
 };
 
-const ImageDefault = require('../../assets/imageDefault.jpg'); 
-
 interface EventoCardProps {
   item: EventoData;
   darkMode: boolean;
@@ -160,6 +160,82 @@ const EventoCard = ({ item, darkMode, onPress, onEdit, onDelete }: EventoCardPro
   </TouchableOpacity>
 );
 
+interface EventInputProps {
+  label: string;
+  value: string;
+  onChange: (t: string) => void;
+  darkMode: boolean;
+  placeholder?: string;
+  half?: boolean;
+  editable?: boolean;
+}
+
+const EventInput = ({ label, value, onChange, darkMode, placeholder, half, editable = true }: EventInputProps) => (
+  <View style={[styles.inputGroup, half && { flex: 1 }]}>
+    <Text style={[styles.label, darkMode && styles.textGray]}>{label}</Text>
+    <TextInput 
+      style={[
+        styles.input, 
+        darkMode && styles.inputDark,
+        !editable && { opacity: 0.6, backgroundColor: darkMode ? '#1e293b' : '#f1f5f9' }
+      ]} 
+      value={value} 
+      onChangeText={onChange}
+      placeholder={placeholder}
+      placeholderTextColor="#94A3B8"
+      editable={editable}
+    />
+  </View>
+);
+
+interface EventImageAreaProps {
+  darkMode: boolean;
+  tipoModal: 'add' | 'edit';
+  imageUrl?: string;
+  pickImage: () => void;
+}
+
+const EventImageArea = ({ darkMode, tipoModal, imageUrl, pickImage }: EventImageAreaProps) => (
+  <View style={styles.inputGroup}>
+    <Text style={[styles.label, darkMode && styles.textGray]}>Imagem</Text>
+    
+    {tipoModal === 'add' && (
+      <TouchableOpacity 
+        onPress={pickImage} 
+        style={{
+          backgroundColor: darkMode ? '#334155' : '#e2e8f0',
+          padding: 12,
+          borderRadius: 8,
+          alignItems: 'center',
+          marginBottom: 10
+        }}
+      >
+        <Text style={{ color: darkMode ? '#fff' : '#475569', fontWeight: '600' }}>
+          <Feather name="image" size={16} /> Selecionar da Galeria
+        </Text>
+      </TouchableOpacity>
+    )}
+
+    {imageUrl ? (
+      <Image 
+        source={{ uri: imageUrl }} 
+        style={{ 
+          width: '100%', 
+          height: 150, 
+          borderRadius: 8, 
+          marginTop: 4,
+          opacity: tipoModal === 'edit' ? 0.8 : 1 
+        }} 
+        resizeMode="cover"
+      />
+    ) : (
+      <Text style={{ color: '#94A3B8', fontStyle: 'italic', fontSize: 12 }}>
+        Nenhuma imagem selecionada
+      </Text>
+    )}
+  </View>
+);
+
 interface EventModalContentProps {
   darkMode: boolean;
   tipoModal: 'add' | 'edit';
@@ -169,103 +245,62 @@ interface EventModalContentProps {
   salvarEvento: () => void;
 }
 
-const EventModalContent: React.FC<EventModalContentProps> = ({ darkMode, tipoModal, eventoAtual, setEventoAtual, pickImage, salvarEvento }) => (
-  <>
-    <View style={styles.inputGroup}>
-      <Text style={[styles.label, darkMode && styles.textGray]}>Nome do Evento</Text>
-      <TextInput 
-        style={[
-          styles.input, 
-          styles.input, 
-          darkMode && styles.inputDark,
-          tipoModal === 'edit' && { opacity: 0.6, backgroundColor: darkMode ? '#1e293b' : '#f1f5f9' }
-        ]} 
+const EventModalContent: React.FC<EventModalContentProps> = ({ 
+  darkMode, tipoModal, eventoAtual, setEventoAtual, pickImage, salvarEvento 
+}) => {
+  const update = (field: keyof EventoData) => (t: string) => setEventoAtual(p => ({...p, [field]: t}));
+
+  return (
+    <>
+      <EventInput 
+        label="Nome do Evento" 
         value={eventoAtual.name} 
-        onChangeText={(t) => setEventoAtual(prev => ({...prev, name: t}))}
-        placeholderTextColor="#94A3B8"
-        editable={tipoModal === 'add'}
+        onChange={update('name')} 
+        darkMode={darkMode} 
+        editable={tipoModal === 'add'} 
       />
-    </View>
 
-    <View style={{flexDirection: 'row', gap: 10}}>
-      <View style={[styles.inputGroup, {flex: 1}]}>
-        <Text style={[styles.label, darkMode && styles.textGray]}>Data</Text>
-        <TextInput 
-          style={[styles.input, darkMode && styles.inputDark]} 
+      <View style={{flexDirection: 'row', gap: 10}}>
+        <EventInput 
+          label="Data" 
           value={eventoAtual.date} 
-          onChangeText={(t) => setEventoAtual(prev => ({...prev, date: t}))}
-          placeholder="AAAA-MM-DD"
-          placeholderTextColor="#94A3B8"
+          onChange={update('date')} 
+          darkMode={darkMode} 
+          placeholder="AAAA-MM-DD" 
+          half 
         />
-      </View>
-      <View style={[styles.inputGroup, {flex: 1}]}>
-        <Text style={[styles.label, darkMode && styles.textGray]}>Hora</Text>
-        <TextInput 
-          style={[styles.input, darkMode && styles.inputDark]} 
+        <EventInput 
+          label="Hora" 
           value={eventoAtual.time} 
-          onChangeText={(t) => setEventoAtual(prev => ({...prev, time: t}))}
-          placeholder="HH:MM"
-          placeholderTextColor="#94A3B8"
+          onChange={update('time')} 
+          darkMode={darkMode} 
+          placeholder="HH:MM" 
+          half 
         />
       </View>
-    </View>
 
-    <View style={styles.inputGroup}>
-      <Text style={[styles.label, darkMode && styles.textGray]}>Localização</Text>
-      <TextInput 
-        style={[styles.input, darkMode && styles.inputDark]} 
+      <EventInput 
+        label="Localização" 
         value={eventoAtual.location} 
-        onChangeText={(t) => setEventoAtual(prev => ({...prev, location: t}))}
-        placeholderTextColor="#94A3B8"
+        onChange={update('location')} 
+        darkMode={darkMode} 
       />
-    </View>
-    
-    <View style={styles.inputGroup}>
-      <Text style={[styles.label, darkMode && styles.textGray]}>Imagem</Text>
       
-      {tipoModal === 'add' && (
-        <TouchableOpacity 
-          onPress={pickImage} 
-          style={{
-            backgroundColor: darkMode ? '#334155' : '#e2e8f0',
-            padding: 12,
-            borderRadius: 8,
-            alignItems: 'center',
-            marginBottom: 10
-          }}
-        >
-          <Text style={{ color: darkMode ? '#fff' : '#475569', fontWeight: '600' }}>
-            <Feather name="image" size={16} /> Selecionar da Galeria
-          </Text>
-        </TouchableOpacity>
-      )}
+      <EventImageArea 
+        darkMode={darkMode} 
+        tipoModal={tipoModal} 
+        imageUrl={eventoAtual.imageUrl} 
+        pickImage={pickImage} 
+      />
 
-      {eventoAtual.imageUrl ? (
-        <Image 
-          source={{ uri: eventoAtual.imageUrl }} 
-          style={{ 
-            width: '100%', 
-            height: 150, 
-            borderRadius: 8, 
-            marginTop: 4,
-            opacity: tipoModal === 'edit' ? 0.8 : 1 
-          }} 
-          resizeMode="cover"
-        />
-      ) : (
-        <Text style={{ color: '#94A3B8', fontStyle: 'italic', fontSize: 12 }}>
-          Nenhuma imagem selecionada
+      <TouchableOpacity style={styles.submitBtn} onPress={salvarEvento}>
+        <Text style={styles.submitBtnText}>
+          {tipoModal === 'add' ? 'CRIAR EVENTO' : 'SALVAR ALTERAÇÕES'}
         </Text>
-      )}
-    </View>
-
-    <TouchableOpacity style={styles.submitBtn} onPress={salvarEvento}>
-      <Text style={styles.submitBtnText}>
-        {tipoModal === 'add' ? 'CRIAR EVENTO' : 'SALVAR ALTERAÇÕES'}
-      </Text>
-    </TouchableOpacity>
-  </>
-);
+      </TouchableOpacity>
+    </>
+  );
+};
 
 export const Home = () => {
   const navigation = useNavigation<NavigationProp>();
@@ -314,75 +349,45 @@ export const Home = () => {
   }, [carregarDados]);
 
   const {
-    eventoAtual,
-    setEventoAtual,
-    tipoModal,
-    setTipoModal,
-    salvarEvento: handleSaveEvento,
-    deletarEvento: handleDeleteEvento,
-    pickImage,
-    emptyEvent
+    eventoAtual, setEventoAtual, tipoModal, setTipoModal,
+    salvarEvento, deletarEvento, pickImage, emptyEvent
   } = useEventoManager(() => {
     setModalVisible(false);
     carregarDados();
   }, showAlert);
 
-  const fazerLogout = useCallback(async () => {
-    await AsyncStorage.clear();
-    navigation.replace('Login');
-  }, [navigation]);
-  
-  const handleEdit = useCallback((item: EventoData) => {
-    setEventoAtual(item);
-    setTipoModal('edit');
-    setModalVisible(true);
-  }, []);
-
-  const handleDelete = useCallback((item: EventoData) => {
-    setEventoAtual(item);
-    setDeleteVisible(true);
-  }, []);
-
-  const handleView = useCallback((item: EventoData) => {
-    setEventoAtual(item);
-    setViewVisible(true);
-  }, []);
-
-  const onDeleteConfirm = useCallback(async () => {
-    await handleDeleteEvento();
-    setDeleteVisible(false);
-  }, [handleDeleteEvento]);
-
-  const salvarEvento = useCallback(async () => {
-    await handleSaveEvento();
-    setModalVisible(false);
-  }, [handleSaveEvento]);
-
-  const handleAdd = useCallback(() => { 
-    setEventoAtual(emptyEvent); 
-    setTipoModal('add'); 
-    setModalVisible(true); 
-  }, [emptyEvent]);
+  const handleAction = useCallback((type: 'view' | 'edit' | 'delete' | 'add', item?: EventoData) => {
+    if (type === 'add') {
+      setEventoAtual(emptyEvent);
+      setTipoModal('add');
+      setModalVisible(true);
+      return;
+    }
+    
+    if (item) {
+      setEventoAtual(item);
+      if (type === 'view') setViewVisible(true);
+      if (type === 'edit') {
+        setTipoModal('edit');
+        setModalVisible(true);
+      }
+      if (type === 'delete') setDeleteVisible(true);
+    }
+  }, [emptyEvent, setEventoAtual, setTipoModal]);
 
   const renderItem = useCallback(({ item }: ListRenderItemInfo<EventoData>) => (
     <EventoCard 
       item={item} 
       darkMode={darkMode} 
-      onPress={handleView}
-      onEdit={handleEdit}
-      onDelete={handleDelete}
+      onPress={(i) => handleAction('view', i)}
+      onEdit={(i) => handleAction('edit', i)}
+      onDelete={(i) => handleAction('delete', i)}
     />
-  ), [darkMode, handleView, handleEdit, handleDelete]);
-
-  const ListEmpty = useCallback(() => (
-    <Text style={{textAlign: 'center', color: '#94A3B8', marginTop: 40}}>
-      Nenhum evento na lista.
-    </Text>
-  ), []);
+  ), [darkMode, handleAction]);
 
   return (
     <SafeAreaView style={[styles.container, darkMode && styles.containerDark]}>
-      <Navbar onLogout={fazerLogout} />
+      <Navbar onLogout={() => navigation.replace('Login')} />
 
       <View style={styles.contentContainer}>
         <View style={styles.welcomeSection}>
@@ -403,15 +408,16 @@ export const Home = () => {
               renderItem={renderItem}
               contentContainerStyle={styles.listContent}
               showsVerticalScrollIndicator={false}
-              ListEmptyComponent={ListEmpty}
+              ListEmptyComponent={
+                <Text style={{textAlign: 'center', color: '#94A3B8', marginTop: 40}}>
+                  Nenhum evento na lista.
+                </Text>
+              }
             />
         )}
       </View>
 
-      <TouchableOpacity 
-        style={styles.fab} 
-        onPress={handleAdd}
-      >
+      <TouchableOpacity style={styles.fab} onPress={() => handleAction('add')}>
         <Feather name="plus" size={30} color="#FFF" />
       </TouchableOpacity>
 
@@ -424,7 +430,10 @@ export const Home = () => {
       <DeleteModal 
         isOpen={deleteVisible} 
         onClose={() => setDeleteVisible(false)} 
-        onConfirm={onDeleteConfirm} 
+        onConfirm={async () => {
+          await deletarEvento();
+          setDeleteVisible(false);
+        }} 
         itemName={eventoAtual.name} 
       />
       

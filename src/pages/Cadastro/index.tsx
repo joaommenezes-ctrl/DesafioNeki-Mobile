@@ -11,11 +11,7 @@ import { useTheme } from '../../hooks/useTheme';
 import { registerAdmin } from '../../services/authService';
 import { ModalAlert } from '../../components/ModalAlert';
 import { styles } from './style';
-
-type RootStackParamList = {
-  Login: undefined;
-  Home: undefined;
-};
+import { RootStackParamList } from '../../types/navigation';
 
 type CadastroScreenNavigationProp = NativeStackNavigationProp<RootStackParamList>;
 

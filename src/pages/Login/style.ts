@@ -132,4 +132,37 @@ export const styles = StyleSheet.create({
     color: '#106EBE',
     fontWeight: '600',
   },
+  rememberContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    width: '100%',
+    marginBottom: 20,
+    marginTop: 5,
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: '#ddd',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
+    backgroundColor: 'transparent',
+  },
+  checkboxDark: {
+    borderColor: '#555',
+  },
+  checkboxChecked: {
+    backgroundColor: '#106EBE',
+    borderColor: '#106EBE',
+  },
+  rememberText: {
+    fontSize: 14,
+    color: '#666',
+    fontWeight: '500',
+  },
+  rememberTextDark: {
+    color: '#b0b0b0',
+  },
 });
