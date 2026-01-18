@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { 
   View, Text, FlatList, Image, TouchableOpacity, 
   ActivityIndicator, TextInput, ListRenderItemInfo,
@@ -100,6 +100,58 @@ const useEventoManager = (
   };
 };
 
+const getDateInfo = (dateString: string | undefined) => {
+  if (!dateString) return { day: '--', month: '---', year: '----' };
+  const meses = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
+  const parts = dateString.split('-'); 
+  const year = parts[0];
+  const day = parts[2];
+  const monthIndex = Number.parseInt(parts[1]) - 1;
+  const month = meses[monthIndex];
+  return { day, month, year };
+};
+
+const EventDateBox = ({ date, darkMode }: { date: string | undefined; darkMode: boolean }) => {
+  const { day, month, year } = getDateInfo(date);
+  return (
+    <View style={[styles.dateBox, darkMode && styles.dateBoxDark]}>
+      <Text style={[styles.dateDay, darkMode && styles.dateDayDark]}>{day}</Text>
+      <Text style={[styles.dateMonth, darkMode && styles.textGray]}>{month}</Text>
+      <Text style={[styles.dateYear, darkMode && styles.textGray]}>{year}</Text>
+    </View>
+  );
+};
+
+interface EventActionButtonsProps {
+  item: EventoData;
+  darkMode: boolean;
+  onEdit: (item: EventoData) => void;
+  onDelete: (item: EventoData) => void;
+}
+
+const EventActionButtons = ({ item, darkMode, onEdit, onDelete }: EventActionButtonsProps) => {
+  const editColor = darkMode ? "#60a5fa" : "#106EBE";
+  const deleteColor = darkMode ? "#f87171" : "#FF4D4D";
+  
+  return (
+    <View style={[styles.cardActionsContainer, darkMode && styles.cardActionsContainerDark]}>
+      <TouchableOpacity 
+          style={[styles.actionBtn, darkMode ? styles.editBtnDark : styles.editBtn]} 
+          onPress={() => onEdit(item)}
+      >
+        <Feather name="edit-2" size={18} color={editColor} />
+      </TouchableOpacity>
+
+      <TouchableOpacity 
+          style={[styles.actionBtn, darkMode ? styles.deleteBtnDark : styles.deleteBtn]} 
+          onPress={() => onDelete(item)}
+      >
+        <Feather name="trash-2" size={18} color={deleteColor} />
+      </TouchableOpacity>
+    </View>
+  );
+};
+
 interface EventoCardProps {
   item: EventoData;
   darkMode: boolean;
@@ -108,57 +160,53 @@ interface EventoCardProps {
   onDelete: (item: EventoData) => void;
 }
 
-const EventoCard = ({ item, darkMode, onPress, onEdit, onDelete }: EventoCardProps) => (
-  <TouchableOpacity 
-    style={[styles.card, darkMode && styles.cardDark]} 
-    activeOpacity={0.9}
-    onPress={() => onPress(item)}
-  >
-    <Image 
-      source={item.imageUrl ? { uri: item.imageUrl } : ImageDefault} 
-      style={styles.cardImage} 
-    />
-    
-    <View style={styles.cardContent}>
-      <Text style={[styles.cardTitle, darkMode && styles.textWhite]} numberOfLines={1}>
-          {item.name}
-      </Text>
+const EventoCard = ({ item, darkMode, onPress, onEdit, onDelete }: EventoCardProps) => {
+  const iconColor = darkMode ? '#94A3B8' : '#106EBE';
+  const textStyle = [styles.cardText, darkMode && styles.textGray];
+  const titleStyle = [styles.cardTitle, darkMode && styles.textWhite];
+
+  return (
+    <TouchableOpacity 
+      style={[styles.card, darkMode && styles.cardDark]} 
+      activeOpacity={0.9}
+      onPress={() => onPress(item)}
+    >
+      <Image 
+        source={item.imageUrl ? { uri: item.imageUrl } : ImageDefault} 
+        style={styles.cardImage} 
+      />
       
-      <View style={styles.infoRow}>
-        <Feather name="calendar" size={14} color={darkMode ? '#94A3B8' : '#106EBE'} />
-        <Text style={[styles.cardText, darkMode && styles.textGray]}>{item.date}</Text>
-      </View>
+      <View style={styles.cardBody}>
+        <EventDateBox date={item.date} darkMode={darkMode} />
+        
+        <View style={styles.cardContentColumn}>
+          <Text style={titleStyle} numberOfLines={1}>
+              {item.name}
+          </Text>
+          
+          <View style={styles.infoRow}>
+            <Feather name="clock" size={14} color={iconColor} />
+            <Text style={textStyle}>{item.time}</Text>
+          </View>
 
-      <View style={styles.infoRow}>
-        <Feather name="clock" size={14} color={darkMode ? '#94A3B8' : '#106EBE'} />
-        <Text style={[styles.cardText, darkMode && styles.textGray]}>{item.time}</Text>
-      </View>
+          <View style={styles.infoRow}>
+            <Feather name="map-pin" size={14} color={iconColor} />
+            <Text style={textStyle} numberOfLines={1}>
+              {item.location}
+            </Text>
+          </View>
 
-      <View style={styles.infoRow}>
-        <Feather name="map-pin" size={14} color={darkMode ? '#94A3B8' : '#106EBE'} />
-        <Text style={[styles.cardText, darkMode && styles.textGray]} numberOfLines={1}>
-          {item.location}
-        </Text>
+          <EventActionButtons 
+            item={item} 
+            darkMode={darkMode} 
+            onEdit={onEdit} 
+            onDelete={onDelete} 
+          />
+        </View>
       </View>
-
-      <View style={styles.cardActionsContainer}>
-          <TouchableOpacity 
-              style={[styles.actionBtn, styles.editBtn]} 
-              onPress={() => onEdit(item)}
-          >
-              <Feather name="edit-2" size={18} color="#106EBE" />
-          </TouchableOpacity>
-
-          <TouchableOpacity 
-              style={[styles.actionBtn, styles.deleteBtn]} 
-              onPress={() => onDelete(item)}
-          >
-              <Feather name="trash-2" size={18} color="#FF4D4D" />
-          </TouchableOpacity>
-      </View>
-    </View>
-  </TouchableOpacity>
-);
+    </TouchableOpacity>
+  );
+};
 
 interface EventInputProps {
   label: string;
